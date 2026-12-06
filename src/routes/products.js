@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import Product from '../models/Product.js';
+import { getDatabaseStatus } from '../config/database.js';
 
 const router = Router();
 
@@ -18,6 +19,10 @@ const serializeProduct = (product) => ({
 });
 
 router.get('/', async (request, response, next) => {
+  if (getDatabaseStatus() !== 'connected') {
+    return response.status(503).json({ message: 'Product catalog is temporarily unavailable because MongoDB is disconnected.' });
+  }
+
   try {
     const filter = { isActive: true };
     if (['Watches', 'Wall clocks'].includes(request.query.category)) filter.category = request.query.category;
