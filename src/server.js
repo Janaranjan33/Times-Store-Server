@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import mongoose from 'mongoose';
 import app from './app.js';
 import { connectDatabase } from './config/database.js';
 
@@ -10,6 +11,16 @@ try {
   console.error(`MongoDB connection failed: ${error.message}`);
 }
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
+});
+
+server.on('error', async (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`API port ${port} is already in use. Stop the other server or set a different PORT in server/.env.`);
+  } else {
+    console.error(`API failed to listen: ${error.message}`);
+  }
+  await mongoose.disconnect().catch(() => {});
+  process.exitCode = 1;
 });
