@@ -1,7 +1,10 @@
-import 'dotenv/config';
+import './config/loadEnv.js';
 import mongoose from 'mongoose';
-import app from './app.js';
-import { connectDatabase } from './config/database.js';
+
+const [{ default: app }, { connectDatabase }] = await Promise.all([
+  import('./app.js'),
+  import('./config/database.js'),
+]);
 
 const port = Number(process.env.PORT) || 5000;
 

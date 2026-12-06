@@ -1,15 +1,17 @@
-import 'dotenv/config';
+import '../config/loadEnv.js';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import { getMongoUri } from '../config/env.js';
 
 const terminal = readline.createInterface({ input, output });
 
 try {
-  if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI in server/.env first.');
-  await mongoose.connect(process.env.MONGODB_URI);
+  const mongoUri = getMongoUri();
+  if (!mongoUri) throw new Error('Set MONGO_URI in server/.env first.');
+  await mongoose.connect(mongoUri);
   const name = (await terminal.question('Admin name: ')).trim();
   const email = (await terminal.question('Admin email: ')).trim().toLowerCase();
   const password = await terminal.question('Admin password (12+ characters): ');

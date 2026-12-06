@@ -1,11 +1,13 @@
-import 'dotenv/config';
+import '../config/loadEnv.js';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import initialProducts from '../data/initialProducts.js';
+import { getMongoUri } from '../config/env.js';
 
 try {
-  if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI in server/.env first.');
-  await mongoose.connect(process.env.MONGODB_URI);
+  const mongoUri = getMongoUri();
+  if (!mongoUri) throw new Error('Set MONGO_URI in server/.env first.');
+  await mongoose.connect(mongoUri);
   const results = await Promise.all(initialProducts.map((product) => Product.updateOne(
     { slug: product.slug },
     { $set: product },
