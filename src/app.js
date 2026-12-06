@@ -21,6 +21,14 @@ if (!mongoUri) {
 const app = express();
 if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
+app.get('/', (_request, response) => {
+  response.json({
+    name: 'Momentum API',
+    status: 'running',
+    endpoints: ['/api/health', '/api/products'],
+  });
+});
+
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())

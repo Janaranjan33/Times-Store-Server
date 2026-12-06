@@ -8,15 +8,27 @@ const [{ default: app }, { connectDatabase }] = await Promise.all([
 
 const port = Number(process.env.PORT) || 5000;
 
-try {
-  await connectDatabase();
-} catch (error) {
-  console.error(`MongoDB connection failed: ${error.message}`);
+const server = app.listen(port, '0.0.0.0', () => {
+  console.log(`API listening on port ${port}`);
+});
+
+async function connectDatabaseWithRetry() {
+  let retry = 0;
+  while (true) {
+    try {
+      await connectDatabase();
+      return;
+    } catch (error) {
+      retry += 1;
+      const delay = Math.min(5_000 * (2 ** Math.min(retry - 1, 3)), 30_000);
+      console.error(`MongoDB connection failed (attempt ${retry}): ${error.message}`);
+      console.error(`Retrying MongoDB connection in ${delay / 1000} seconds.`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
 }
 
-const server = app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
-});
+void connectDatabaseWithRetry();
 
 server.on('error', async (error) => {
   if (error.code === 'EADDRINUSE') {
@@ -25,5 +37,5 @@ server.on('error', async (error) => {
     console.error(`API failed to listen: ${error.message}`);
   }
   await mongoose.disconnect().catch(() => {});
-  process.exitCode = 1;
+  process.exit(1);
 });
