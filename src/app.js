@@ -29,12 +29,16 @@ app.get('/', (_request, response) => {
   });
 });
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://localhost:5175',
+  'https://momentumstore.netlify.app',
+  'https://momentumstore.vercel.app',
+  'https://momentumstore-ecru.vercel.app',
+  ...(process.env.CLIENT_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+]);
 app.use(cors({
-  origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true,
 }));
 app.use(express.json({ limit: '10kb' }));
@@ -46,7 +50,7 @@ app.use(session({
   store: MongoStore.create({ mongoUrl: mongoUri, collectionName: 'sessions' }),
   cookie: {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     secure: process.env.NODE_ENV === 'production',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   },
