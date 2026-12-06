@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import User from '../models/User.js';
 import Order from '../models/Order.js';
 import { requireUser } from '../middleware/auth.js';
+import { getDatabaseStatus } from '../config/database.js';
 
 const router = Router();
 const loginLimit = rateLimit({
@@ -30,7 +31,14 @@ const safeUser = (user) => ({
   role: user.role,
 });
 
-router.post('/register', registerLimit, async (request, response, next) => {
+const requireDatabase = (_request, response, next) => {
+  if (getDatabaseStatus() !== 'connected') {
+    return response.status(503).json({ message: 'Account service is temporarily unavailable because MongoDB is disconnected.' });
+  }
+  return next();
+};
+
+router.post('/register', registerLimit, requireDatabase, async (request, response, next) => {
   try {
     const { name, email, password, address = '', contactNumber = '' } = request.body;
     if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
@@ -70,7 +78,7 @@ router.post('/register', registerLimit, async (request, response, next) => {
   }
 });
 
-router.post('/login', loginLimit, async (request, response, next) => {
+router.post('/login', loginLimit, requireDatabase, async (request, response, next) => {
   try {
     const { email, password } = request.body;
     if (typeof email !== 'string' || typeof password !== 'string' || password.length > 128) {
@@ -89,7 +97,10 @@ router.post('/login', loginLimit, async (request, response, next) => {
   }
 });
 
-router.get('/me', requireUser, (request, response) => response.json({ user: safeUser(request.user) }));
+router.get('/me', (request, response, next) => {
+  if (!request.session?.userId) return response.json({ user: null });
+  return requireUser(request, response, next);
+}, (request, response) => response.json({ user: safeUser(request.user) }));
 
 router.patch('/profile', requireUser, async (request, response, next) => {
   try {
