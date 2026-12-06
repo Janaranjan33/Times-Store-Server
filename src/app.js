@@ -49,11 +49,11 @@ app.use(session({
   saveUninitialized: false,
   store: MongoStore.create({ mongoUrl: mongoUri, collectionName: 'sessions' }),
   cookie: {
-    httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  },
+  httpOnly: true,
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+},
 }));
 
 app.get('/api/health', (_request, response) => {
@@ -63,6 +63,12 @@ app.get('/api/health', (_request, response) => {
     mongodb: database,
   });
 });
+
+store: MongoStore.create({
+  mongoUrl: mongoUri,
+  collectionName: 'sessions',
+  mongoOptions: { serverSelectionTimeoutMS: 8000 },
+}),
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
