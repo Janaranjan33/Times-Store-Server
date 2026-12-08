@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { requireAdmin, requireUser } from '../middleware/auth.js';
 import Product from '../models/Product.js';
+import { clearProductCache } from './products.js';
 
 const router = Router();
 router.use(requireUser, requireAdmin);
